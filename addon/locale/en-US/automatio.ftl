@@ -1,0 +1,14 @@
+automatio-menu =
+    .label = Automatio
+automatio-ask-items =
+    .label = Ask about This…
+automatio-related =
+    .label = Find Related Work
+automatio-ask-collection =
+    .label = Ask Automatio about This Collection…
+automatio-research =
+    .label = Research a Question…
+automatio-key =
+    .label = Set API Key…
+automatio-get-key =
+    .label = Get an API Key

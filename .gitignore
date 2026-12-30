@@ -1,0 +1,5 @@
+node_modules
+dist-test
+addon/bootstrap.js
+*.xpi
+pictures

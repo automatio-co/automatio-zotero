@@ -1,0 +1,17 @@
+{
+  "manifest_version": 2,
+  "name": "Automatio",
+  "version": "1.0.0",
+  "description": "Ask an AI agent about the items in your library, find related work and research a question. The answer becomes a note with links to its sources.",
+  "author": "Automatio",
+  "homepage_url": "https://github.com/automatio-co/automatio-zotero",
+  "icons": { "48": "icon48.png", "96": "icon96.png" },
+  "applications": {
+    "zotero": {
+      "id": "zotero@automatio.ai",
+      "update_url": "https://raw.githubusercontent.com/automatio-co/automatio-zotero/main/updates.json",
+      "strict_min_version": "8.0",
+      "strict_max_version": "11.*"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        zotero: ['8.0', '11.0']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run package
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb openbox xdotool imagemagick libgtk-3-0 libdbus-glib-1-2 libasound2t64 libx11-xcb1
+      - name: Open the plugin in the real Zotero
+        env:
+          DISPLAY: ':99'
+          VERSION: ${{ matrix.zotero }}
+        run: |
+          file="Zotero-${VERSION}_linux-x86_64.tar"
+          curl -sfL "https://download.zotero.org/client/release/$VERSION/$file.xz" | tar xJ -C "$RUNNER_TEMP" ||
+            curl -sfL "https://download.zotero.org/client/release/$VERSION/$file.bz2" | tar xj -C "$RUNNER_TEMP"
+          Xvfb :99 -screen 0 1280x800x24 & sleep 2
+          openbox &
+          e2e/run.sh "$RUNNER_TEMP/Zotero_linux-x86_64"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'pictures-${{ matrix.zotero }}', path: 'pictures/*.png' }
+      - if: failure()
+        run: tail -c 6000 /tmp/zotero-e2e/zotero.log
