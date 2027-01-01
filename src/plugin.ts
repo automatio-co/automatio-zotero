@@ -1,5 +1,6 @@
 import { AutomatioApi, BASE_URL, KEYS_URL, TaskKeeper, type WaitingTask, messageOf, newTask, researchGoal, workingText } from './core';
-import { RELATED_QUESTION, type Work, goalAbout, noteHtml } from './texts';
+import { t, useLanguage } from './language';
+import { type Work, goalAbout, noteHtml, relatedQuestion } from './texts';
 
 const PLUGIN_ID = 'zotero@automatio.ai';
 const WAITING = 'extensions.automatio.waiting';
@@ -63,10 +64,10 @@ function toWork(item: ZoteroItem): Work {
 	};
 }
 
-const counted = (works: unknown[]) => (works.length === 1 ? 'this item' : `these ${works.length} items`);
+const counted = (works: unknown[]) => (works.length === 1 ? t('this item') : t('these {0} items', works.length));
 
 const whatIsSent = (works: unknown[]) =>
-	`Sent to automatio.ai: your question, and of ${counted(works)} the title, authors, year, publication, DOI, address and abstract. Your files and notes stay here.`;
+	t('Sent to automatio.ai: your question, and of {0} the title, authors, year, publication, DOI, address and abstract. Your files and notes stay here.', counted(works));
 
 interface Place {
 	libraryID: number;
@@ -76,7 +77,7 @@ interface Place {
 
 /** Makes the note, starts the task, and lets the answer replace what the note says. */
 async function research(title: string, goal: string, { libraryID, parent, collection }: Place): Promise<void> {
-	if (!Zotero.Libraries.get(libraryID).editable) throw new Error('You cannot write notes in this library.');
+	if (!Zotero.Libraries.get(libraryID).editable) throw new Error(t('You cannot write notes in this library.'));
 	if (!(await Services.logins.searchLoginsAsync(KEY_PLACE)).length && !(await setKey())) return;
 	const note = new Zotero.Item('note');
 	note.libraryID = libraryID;
@@ -86,7 +87,7 @@ async function research(title: string, goal: string, { libraryID, parent, collec
 	note.setNote(noteHtml(task.title, workingText(task)));
 	await note.saveTx();
 	task.place = `${libraryID}/${note.key}`;
-	tell(`Automatio is working on it. The answer will replace the text of the new note.`);
+	tell(t('Automatio is working on it. The answer will replace the text of the new note.'));
 	await tasks.add(task);
 }
 
@@ -105,14 +106,14 @@ async function deliver(task: WaitingTask, text: string): Promise<void> {
 const regular = (items: ZoteroItem[] = []) => items.filter((item) => item.isRegularItem());
 
 async function askAbout(items: ZoteroItem[], place: Place, about: string): Promise<void> {
-	if (!items.length) throw new Error('There is no item to ask about.');
-	const question = ask('Ask Automatio', `What do you want to know about ${about}?\n\n${whatIsSent(items)}`);
+	if (!items.length) throw new Error(t('There is no item to ask about.'));
+	const question = ask(t('Ask Automatio'), `${t('What do you want to know about {0}?', about)}\n\n${whatIsSent(items)}`);
 	if (question) await start(question, question, items, place);
 }
 
 async function start(title: string, question: string, items: ZoteroItem[], place: Place): Promise<void> {
 	const { goal, left } = goalAbout(question, items.map(toWork));
-	if (left) tell(`${left} items did not fit and are left out.`);
+	if (left) tell(t('{0} items did not fit and are left out.', left));
 	await research(title, goal, place);
 }
 
@@ -136,15 +137,15 @@ function clickedCollection(context: MenuContext): ZoteroCollection | undefined {
 
 async function setKey(): Promise<boolean> {
 	const typed = { value: '' };
-	const text = `Make a key at ${KEYS_URL}\nTick "Agent runs".`;
-	if (!Services.prompt.promptPassword(Zotero.getMainWindow(), 'Automatio API key', text, typed, null, {})) return false;
+	const text = t('Make a key at {0}\nTick "Agent runs".', KEYS_URL);
+	if (!Services.prompt.promptPassword(Zotero.getMainWindow(), t('Automatio API key'), text, typed, null, {})) return false;
 	const key = typed.value.trim();
 	if (!key) return false;
 	await new AutomatioApi(async () => key, String(Zotero.Prefs.get('extensions.automatio.apiUrl', true) || BASE_URL)).testKey();
 	for (const login of await Services.logins.searchLoginsAsync(KEY_PLACE)) Services.logins.removeLogin(login);
 	const LoginInfo = Components.Constructor('@mozilla.org/login-manager/loginInfo;1', Ci.nsILoginInfo, 'init');
 	await Services.logins.addLoginAsync(new LoginInfo(KEY_PLACE.origin, null, KEY_PLACE.httpRealm, KEY_NAME, key, '', ''));
-	tell('Your API key works and is saved.');
+	tell(t('Your API key works and is saved.'));
 	return true;
 }
 
@@ -174,7 +175,7 @@ function addMenus(rootURI: string): void {
 				}),
 				item('automatio-related', async ({ items }) => {
 					const works = regular(items);
-					await start(`Related work: ${works[0].getField('title')}`, RELATED_QUESTION, works, placeOf(works));
+					await start(t('Related work: {0}', works[0].getField('title')), relatedQuestion(), works, placeOf(works));
 				}),
 			],
 		},
@@ -183,7 +184,7 @@ function addMenus(rootURI: string): void {
 		item('automatio-ask-collection', async (context) => {
 			const collection = clickedCollection(context);
 			if (!collection) return;
-			await askAbout(regular(collection.getChildItems()), { libraryID: collection.libraryID, collection }, `the collection "${collection.name}"`);
+			await askAbout(regular(collection.getChildItems()), { libraryID: collection.libraryID, collection }, t('the collection "{0}"', collection.name));
 		}, {
 			icon,
 			onShowing: (_event: Event, context: MenuContext) => context.setVisible(Boolean(clickedCollection(context))),
@@ -196,7 +197,7 @@ function addMenus(rootURI: string): void {
 			icon,
 			menus: [
 				item('automatio-research', async () => {
-					const question = ask('Research with Automatio', 'What do you want to know? Your question is sent to automatio.ai. The answer becomes a note in My Library.');
+					const question = ask(t('Research with Automatio'), t('What do you want to know? Your question is sent to automatio.ai. The answer becomes a note in My Library.'));
 					if (question) await research(question, researchGoal(question), { libraryID: Zotero.Libraries.userLibraryID });
 				}),
 				item('automatio-key', async () => void (await setKey())),
@@ -208,6 +209,7 @@ function addMenus(rootURI: string): void {
 
 export async function startup({ rootURI }: { rootURI: string }): Promise<void> {
 	await Zotero.initializationPromise;
+	useLanguage(Zotero.locale);
 	for (const window of Zotero.getMainWindows()) onMainWindowLoad({ window });
 	addMenus(rootURI);
 	await tasks.resume();

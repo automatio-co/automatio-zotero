@@ -1,5 +1,6 @@
 import { Marked } from 'marked';
 import { LONGEST_TEXT, researchGoal } from './core';
+import { t } from './language';
 
 /** What is sent about an item of the library. Files and your own notes are never read. */
 export interface Work {
@@ -49,8 +50,9 @@ export function goalAbout(question: string, works: Work[]): { goal: string; left
 	return { goal: `${researchGoal(asked)}\n\nThe question is about these works from a reference library:\n${text}`, left };
 }
 
-export const RELATED_QUESTION =
-	'Find up to ten published works that are closely related to the works below: ones they build on, and newer ones that continue or question them. For each give the title, authors, year, DOI or address, and one sentence on how it is related. List only works whose page you opened.';
+/** Asked in the language of Zotero, because the answer comes in the language of the question. */
+export const relatedQuestion = () =>
+	t('Find up to ten published works that are closely related to the works below: ones they build on, and newer ones that continue or question them. For each give the title, authors, year, DOI or address, and one sentence on how it is related. List only works whose page you opened.');
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

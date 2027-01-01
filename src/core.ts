@@ -1,4 +1,6 @@
-/** The part that is the same in every Automatio notes plugin: the API client and the list of waiting tasks. */
+/** The API client and the list of waiting tasks. */
+
+import { t } from './language';
 
 export const BASE_URL = 'https://automatio.ai';
 export const KEYS_URL = `${BASE_URL}/integrations?tab=api-keys`;
@@ -8,12 +10,12 @@ export const LONGEST_TEXT = 24_000;
 const REQUEST_TIMEOUT_MS = 90_000;
 const LONGEST_PAUSE_MS = 60_000;
 
-const RESEARCH_RULES = `Research this on the web. Write the answer in Markdown for a note, in the language of the question:
+const researchRules = () => `Research this on the web. Write the answer in Markdown for a note, in the language of the question:
 - Start with the answer itself. Do not write a title, and do not describe how you worked.
 - Put a link to the source next to each fact that comes from a page.
-- End with the heading "## Sources" and a list of links to the pages you used.`;
+- End with the heading "## ${t('Sources')}" and a list of links to the pages you used.`;
 
-export const researchGoal = (question: string) => `${question}\n\n${RESEARCH_RULES}`;
+export const researchGoal = (question: string) => `${question}\n\n${researchRules()}`;
 
 export type TaskStatus = 'running' | 'awaiting_input' | 'completed' | 'failed' | 'cancelled';
 
@@ -54,12 +56,12 @@ export class AutomatioApi {
 
 	private async call<T>(path: string, body?: object): Promise<T> {
 		const key = (await this.getKey()).trim();
-		if (!key) throw new AutomatioError('Add your API key first: Tools, Automatio, Set API key.', 401);
+		if (!key) throw new AutomatioError(t('Add your API key first: Tools, Automatio, Set API key.'), 401);
 
 		// Zotero gives plugins no AbortController, so a slow answer is given up on, not cut off.
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const tooLong = new Promise<never>((_, reject) => {
-			timer = setTimeout(() => reject(new AutomatioError('Automatio took too long to answer. Try again.')), REQUEST_TIMEOUT_MS);
+			timer = setTimeout(() => reject(new AutomatioError(t('Automatio took too long to answer. Try again.'))), REQUEST_TIMEOUT_MS);
 		});
 		let response: Response;
 		let text: string;
@@ -73,7 +75,7 @@ export class AutomatioApi {
 			text = await Promise.race([response.text(), tooLong]);
 		} catch (error) {
 			if (error instanceof AutomatioError) throw error;
-			throw new AutomatioError('Could not reach Automatio. Check your internet connection.');
+			throw new AutomatioError(t('Could not reach Automatio. Check your internet connection.'));
 		} finally {
 			clearTimeout(timer);
 		}
@@ -85,7 +87,7 @@ export class AutomatioApi {
 			answer = undefined;
 		}
 		if (!response.ok) {
-			const said = typeof answer?.error === 'string' ? answer.error : `Automatio answered with status ${response.status}.`;
+			const said = typeof answer?.error === 'string' ? answer.error : t('Automatio answered with status {0}.', response.status);
 			const action = answer?.remedy?.action;
 			throw new AutomatioError(
 				typeof action === 'string' ? `${said.replace(/[.!]?$/, '.')} ${action}` : said,
@@ -93,7 +95,7 @@ export class AutomatioApi {
 			);
 		}
 		if (!answer || typeof answer !== 'object') {
-			throw new AutomatioError('Automatio sent an answer that could not be read. Try again.', 502);
+			throw new AutomatioError(t('Automatio sent an answer that could not be read. Try again.'), 502);
 		}
 		return answer as T;
 	}
@@ -115,15 +117,15 @@ export class AutomatioApi {
 	public async readPage(url: string): Promise<WebPage> {
 		const answer = await this.call<{ data?: WebPage; error?: string; _storedFull?: object }>('/api/v1/tools/web_read_url', { url });
 		if (answer._storedFull) {
-			throw new AutomatioError('This page is too long to be handed over whole. Ask a question about it instead.', 413);
+			throw new AutomatioError(t('This page is too long to be handed over whole. Ask a question about it instead.'), 413);
 		}
-		if (!answer.data) throw new AutomatioError(answer.error ?? 'Automatio returned no page.', 502);
-		if (!answer.data.content?.trim()) throw new AutomatioError('This page has no text that can be read.', 502);
+		if (!answer.data) throw new AutomatioError(answer.error ?? t('Automatio returned no page.'), 502);
+		if (!answer.data.content?.trim()) throw new AutomatioError(t('This page has no text that can be read.'), 502);
 		return answer.data;
 	}
 }
 
-const taskLink = (jobId: string) => `[Open the task in Automatio](${BASE_URL}/chat/${encodeURIComponent(jobId)})`;
+const taskLink = (jobId: string) => `[${t('Open the task in Automatio')}](${BASE_URL}/chat/${encodeURIComponent(jobId)})`;
 
 /** A full web address from what the user typed, or undefined when it is not one. */
 export function toWebAddress(text: string): string | undefined {
@@ -160,22 +162,22 @@ function newId(): string {
 }
 
 export const workingText = (task: WaitingTask) =>
-	`Automatio is working on this: ${task.title.replace(/[*_`[\]<>#\s]+/g, ' ').trim()}`;
+	t('Automatio is working on this: {0}', task.title.replace(/[*_`[\]<>#\s]+/g, ' ').trim());
 
 export function resultText(task: Task): string {
 	const link = taskLink(task.jobId);
-	if (task.resultWithheld) return `Automatio does not hand this result to other apps. ${link}`;
+	if (task.resultWithheld) return `${t('Automatio does not hand this result to other apps.')} ${link}`;
 	const result = task.result?.trim() ?? '';
 	const before = result ? `${result}\n\n` : '';
 	switch (task.status) {
 	case 'completed':
-		return result || `The task ended without a written result. ${link}`;
+		return result || `${t('The task ended without a written result.')} ${link}`;
 	case 'awaiting_input':
-		return `${before}The agent needs an answer from you. ${link}`;
+		return `${before}${t('The agent needs an answer from you.')} ${link}`;
 	case 'cancelled':
-		return `${before}The task was stopped. ${link}`;
+		return `${before}${t('The task was stopped.')} ${link}`;
 	default:
-		return `${before}The task failed. ${link}`;
+		return `${before}${t('The task failed.')} ${link}`;
 	}
 }
 
@@ -220,18 +222,18 @@ export class TaskKeeper {
 					await this.host.save(this.waiting);
 				}
 				const answer = await this.api.getTask(task.jobId);
-				if (answer.status !== 'running') return await this.end(task, resultText(answer), `Automatio is done: ${task.title}`);
+				if (answer.status !== 'running') return await this.end(task, resultText(answer), t('Automatio is done: {0}', task.title));
 				failures = 0;
 			} catch (error) {
 				const message = messageOf(error);
 				if (error instanceof AutomatioError && !error.isPassing) {
-					if (!task.jobId) return await this.end(task, '', `The task did not start. ${message}`);
+					if (!task.jobId) return await this.end(task, '', t('The task did not start. {0}', message));
 					if (error.status === 404) {
-						return await this.end(task, `The result could not be read with this API key. ${taskLink(task.jobId)}`, message);
+						return await this.end(task, `${t('The result could not be read with this API key.')} ${taskLink(task.jobId)}`, message);
 					}
 				}
 				// Offline, busy, or a key that was changed: the task goes on, so keep looking.
-				if (failures++ === 0) await this.host.tell(`${message} Your task is kept, and Automatio is asked again.`);
+				if (failures++ === 0) await this.host.tell(t('{0} Your task is kept, and Automatio is asked again.', message));
 			}
 			const pause = Math.min(this.pollEveryMs * 2 ** failures, LONGEST_PAUSE_MS);
 			await new Promise((resolve) => setTimeout(resolve, pause));

@@ -1,13 +1,13 @@
 {
   "name": "automatio-zotero",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The Automatio plugin for Zotero.",
   "author": "Automatio",
   "license": "MIT",
   "private": true,
   "scripts": {
     "build": "tsc --noEmit && esbuild src/plugin.ts --bundle --format=iife --global-name=Automatio --target=firefox140 --footer:js=\"var startup = Automatio.startup, shutdown = Automatio.shutdown, onMainWindowLoad = Automatio.onMainWindowLoad, onMainWindowUnload = Automatio.onMainWindowUnload; function install() {} function uninstall() {}\" --outfile=addon/bootstrap.js",
-    "test": "esbuild src/core.ts src/texts.ts --bundle --platform=node --format=cjs --outdir=dist-test --out-extension:.js=.cjs && node --test test/core.test.cjs test/texts.test.cjs",
+    "test": "esbuild src/core.ts src/texts.ts src/language.ts --bundle --platform=node --format=cjs --outdir=dist-test --out-extension:.js=.cjs && node --test test/core.test.cjs test/texts.test.cjs test/language.test.cjs",
     "package": "npm run build && rm -f automatio.xpi && cd addon && zip -qr ../automatio.xpi ."
   },
   "dependencies": { "marked": "^18.4.5" },

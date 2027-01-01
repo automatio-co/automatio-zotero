@@ -1,0 +1,14 @@
+automatio-menu =
+    .label = Automatio
+automatio-ask-items =
+    .label = 就所选条目提问…
+automatio-related =
+    .label = 查找相关文献
+automatio-ask-collection =
+    .label = 用 Automatio 就此分类提问…
+automatio-research =
+    .label = 研究一个问题…
+automatio-key =
+    .label = 设置 API 密钥…
+automatio-get-key =
+    .label = 获取 API 密钥

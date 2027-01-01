@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Automatio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Ask an AI agent about the items in your library, find related work and research a question. The answer becomes a note with links to its sources.",
   "author": "Automatio",
   "homepage_url": "https://github.com/automatio-co/automatio-zotero",

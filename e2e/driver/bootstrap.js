@@ -35,6 +35,12 @@ async function press(window, popup, openIt, ...labels) {
 	}
 }
 
+/** The labels the menus must have in the language Zotero was started in. */
+const LABELS = {
+	'en-US': { key: 'Set API Key…', ask: 'Ask about This…', collection: 'Ask Automatio about This Collection…', working: 'Automatio is working on this' },
+	'zh-CN': { key: '设置 API 密钥…', ask: '就所选条目提问…', collection: '用 Automatio 就此分类提问…', working: 'Automatio 正在处理' },
+};
+
 const step = (name) => IOUtils.writeUTF8(`${OUT}/step`, name);
 
 async function run() {
@@ -62,6 +68,7 @@ async function run() {
 	await pane.selectItem(first.id);
 	await pause(1500);
 
+	const labels = LABELS[Zotero.locale];
 	const document = window.document;
 	const itemMenu = document.getElementById('zotero-itemmenu');
 	const toolsMenu = document.getElementById('menu_ToolsPopup');
@@ -72,12 +79,12 @@ async function run() {
 	});
 
 	await step('key');
-	await press(window, toolsMenu, null, 'Automatio', 'Set API Key…');
+	await press(window, toolsMenu, null, 'Automatio', labels.key);
 	await until('key', async () => (await Services.logins.searchLoginsAsync({ origin: 'chrome://automatio', httpRealm: 'API key' })).length);
 
 	await step('item');
-	await press(window, itemMenu, () => pane.onItemsContextMenuOpen({}, 400, 300), 'Automatio', 'Ask about This…');
-	const waiting = await noteWith(first, 'Automatio is working on this');
+	await press(window, itemMenu, () => pane.onItemsContextMenuOpen({}, 400, 300), 'Automatio', labels.ask);
+	const waiting = await noteWith(first, labels.working);
 	await pane.selectItem(waiting.id);
 	await step('working');
 	const answered = await noteWith(first, 'The answer');
@@ -86,10 +93,10 @@ async function run() {
 	await pause(3000);
 
 	await step('collection');
-	await press(window, collectionMenu, () => pane.onCollectionsContextMenuOpen({}, 250, 300), 'Ask Automatio about This Collection…');
+	await press(window, collectionMenu, () => pane.onCollectionsContextMenuOpen({}, 250, 300), labels.collection);
 	const about = await noteWith(null, 'The answer');
 	await step('done');
-	return { item: answered.getNote(), collection: about.getNote(), waiting: Zotero.Prefs.get('extensions.automatio.waiting', true) };
+	return { locale: Zotero.locale, item: answered.getNote(), collection: about.getNote(), waiting: Zotero.Prefs.get('extensions.automatio.waiting', true) };
 }
 
 function startup() {

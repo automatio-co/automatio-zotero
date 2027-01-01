@@ -39,6 +39,7 @@ interface MainWindow extends Window {
 	MozXULElement: { insertFTLIfNeeded(file: string): void };
 }
 declare const Zotero: {
+	locale: string;
 	initializationPromise: Promise<void>;
 	Item: new (type: string) => ZoteroItem;
 	Items: { getByLibraryAndKeyAsync(libraryID: number, key: string): Promise<ZoteroItem | false> };
