@@ -26,7 +26,7 @@ A note appears at once and says that Automatio is working on it. The answer repl
 3. Sign up at [automatio.ai](https://automatio.ai) and make a key under [Integrations, API Keys](https://automatio.ai/integrations?tab=api-keys). Tick **Agent runs**. **Max credits per job** limits what one question can spend.
 4. In Zotero, choose **Tools, Automatio, Set API Key…** and paste it.
 
-The plugin works with Zotero 8 to 11 and updates itself through Zotero. It is in English, and in Simplified Chinese when Zotero is.
+The plugin works with Zotero 8 to 11 and updates itself through Zotero. It is in English, and in Simplified Chinese when Zotero is. Translation: corrections welcome, as an issue here.
 
 ## What it costs
 
