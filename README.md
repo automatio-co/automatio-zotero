@@ -1,5 +1,7 @@
 # Automatio for Zotero
 
+English | [简体中文](README.zh-CN.md)
+
 Ask an AI agent about the items in your [Zotero](https://www.zotero.org) library. The agent of [Automatio](https://automatio.ai) looks things up on the web, and its answer becomes a note with links to the pages it used.
 
 ![A question about an item and the note with the answer](docs/answer.png)
@@ -24,7 +26,7 @@ A note appears at once and says that Automatio is working on it. The answer repl
 3. Sign up at [automatio.ai](https://automatio.ai) and make a key under [Integrations, API Keys](https://automatio.ai/integrations?tab=api-keys). Tick **Agent runs**. **Max credits per job** limits what one question can spend.
 4. In Zotero, choose **Tools, Automatio, Set API Key…** and paste it.
 
-The plugin works with Zotero 8 to 11 and updates itself through Zotero.
+The plugin works with Zotero 8 to 11 and updates itself through Zotero. It is in English, and in Simplified Chinese when Zotero is.
 
 ## What it costs
 
