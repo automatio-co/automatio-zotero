@@ -10,10 +10,15 @@ export const LONGEST_TEXT = 24_000;
 const REQUEST_TIMEOUT_MS = 90_000;
 const LONGEST_PAUSE_MS = 60_000;
 
+/** An agent can begin with a remark about its work. The line separates that from the text for the note. */
+const MARKER_RULE = 'Write a line that holds only === TEXT === directly before the text for the note. What stands above that line is not used.';
+const MARKER = /^[ \t*`]*={3,}[ \t]*TEXT[ \t]*={3,}[ \t*`]*$/im;
+
 const researchRules = () => `Research this on the web. Write the answer in Markdown for a note, in the language of the question:
 - Start with the answer itself. Do not write a title, and do not describe how you worked.
 - Put a link to the source next to each fact that comes from a page.
-- End with the heading "## ${t('Sources')}" and a list of links to the pages you used.`;
+- End with the heading "## ${t('Sources')}" and a list of links to the pages you used.
+- ${MARKER_RULE}`;
 
 export const researchGoal = (question: string) => `${question}\n\n${researchRules()}`;
 
@@ -164,10 +169,16 @@ function newId(): string {
 export const workingText = (task: WaitingTask) =>
 	t('Automatio is working on this: {0}', task.title.replace(/[*_`[\]<>#\s]+/g, ' ').trim());
 
+function textOnly(answer: string): string {
+	const line = MARKER.exec(answer);
+	if (!line) return answer.trim();
+	return answer.slice(line.index + line[0].length).trim() || answer.slice(0, line.index).trim();
+}
+
 export function resultText(task: Task): string {
 	const link = taskLink(task.jobId);
 	if (task.resultWithheld) return `${t('Automatio does not hand this result to other apps.')} ${link}`;
-	const result = task.result?.trim() ?? '';
+	const result = textOnly(task.result ?? '');
 	const before = result ? `${result}\n\n` : '';
 	switch (task.status) {
 	case 'completed':

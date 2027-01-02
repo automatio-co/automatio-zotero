@@ -79,3 +79,12 @@ test('web addresses', () => {
 	for (const text of ['', 'two words', 'javascript:alert(1)', 'localhost']) assert.equal(toWebAddress(text), undefined);
 	assert.equal(workingText(newTask('a *b* <c>\nd', '', '')), 'Automatio is working on this: a b c');
 });
+
+test('a remark before the text stays out of the note', () => {
+	const done = (result) => resultText({ jobId: 'j', status: 'completed', result });
+	assert.equal(done('I have the facts. Here is the text:\n\n=== TEXT ===\n\nHeat pumps move heat.\n'), 'Heat pumps move heat.');
+	assert.equal(done('**=== TEXT ===**\r\nA\n\nB'), 'A\n\nB');
+	assert.equal(done('Title\n===\n\nA text without the line'), 'Title\n===\n\nA text without the line');
+	assert.equal(done('The whole text\n\n=== TEXT ===\n'), 'The whole text');
+	assert.match(researchGoal('Q'), /^- Write a line that holds only === TEXT ===/m);
+});
